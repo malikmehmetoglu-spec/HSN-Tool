@@ -165,35 +165,41 @@
         maf_threshold: parseFloat(document.getElementById("maf_pct").value) / 100.0
       };
 
-      const res = await fetch("/api/design", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({
-          target: resolvedTarget,
-          settings: settings,
-          run_blast: document.getElementById("run_blast").checked
-        })
-      });
-      const data = await res.json();
-      if (!res.ok) { content.innerHTML = `<span class="fail">Error: ${data.detail}</span>`; return; }
+      try {
+        const res = await fetch("/api/design", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            target: resolvedTarget,
+            settings: settings,
+            run_blast: document.getElementById("run_blast").checked
+          })
+        });
+        const rawText = await res.text();
+        let data;
+        try { data = JSON.parse(rawText); } catch { throw new Error(`Server returned (${res.status}): ${rawText.slice(0, 300)}`); }
+        if (!res.ok) { content.innerHTML = `<span class="fail">Error: ${data.detail || rawText}</span>`; return; }
 
-      let html = `<table><tr><th>#</th><th>Status</th><th>Score</th><th>Size</th><th>Left Primer (5'->3')</th><th>Right Primer (5'->3')</th><th>Tm (L/R)</th><th>GC% (L/R)</th><th>Specificity</th><th>Rejection Reason(s)</th></tr>`;
-      for (const p of data.pairs) {
-        html += `<tr>
-          <td>${p.pair_index}</td>
-          <td class="${p.passed ? 'pass' : 'fail'}">${p.passed ? 'PASSED' : 'REJECTED'}</td>
-          <td>${p.score}</td>
-          <td>${p.product_size}</td>
-          <td><code>${p.left_seq}</code></td>
-          <td><code>${p.right_seq}</code></td>
-          <td>${p.left_tm} / ${p.right_tm}</td>
-          <td>${p.left_gc}% / ${p.right_gc}%</td>
-          <td>${p.specificity_status}</td>
-          <td>${p.rejection_reasons.join("; ") || "None"}</td>
-        </tr>`;
+        let html = `<table><tr><th>#</th><th>Status</th><th>Score</th><th>Size</th><th>Left Primer (5'->3')</th><th>Right Primer (5'->3')</th><th>Tm (L/R)</th><th>GC% (L/R)</th><th>Specificity</th><th>Rejection Reason(s)</th></tr>`;
+        for (const p of data.pairs) {
+          html += `<tr>
+            <td>${p.pair_index}</td>
+            <td class="${p.passed ? 'pass' : 'fail'}">${p.passed ? 'PASSED' : 'REJECTED'}</td>
+            <td>${p.score}</td>
+            <td>${p.product_size}</td>
+            <td><code>${p.left_seq}</code></td>
+            <td><code>${p.right_seq}</code></td>
+            <td>${p.left_tm} / ${p.right_tm}</td>
+            <td>${p.left_gc}% / ${p.right_gc}%</td>
+            <td>${p.specificity_status}</td>
+            <td>${p.rejection_reasons.join("; ") || "None"}</td>
+          </tr>`;
+        }
+        html += `</table><h3>Plain-Language Explanation</h3><pre>${data.explanation}</pre><p><strong>${data.disclaimer}</strong></p>`;
+        content.innerHTML = html;
+      } catch (err) {
+        content.innerHTML = `<span class="fail">Request failed: ${err.message}</span>`;
       }
-      html += `</table><h3>Plain-Language Explanation</h3><pre>${data.explanation}</pre><p><strong>${data.disclaimer}</strong></p>`;
-      content.innerHTML = html;
     }
   </script>
 </body>
