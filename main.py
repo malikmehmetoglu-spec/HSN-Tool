@@ -42,7 +42,9 @@ class DesignRequest(BaseModel):
 @app.get("/", response_class=HTMLResponse)
 def home():
     html_path = Path(__file__).parent / "static" / "index.html"
-    return HTMLResponse(content=html_path.read_text(encoding="utf-8"))
+    if html_path.exists():
+        return HTMLResponse(content=html_path.read_text(encoding="utf-8"))
+    return HTMLResponse(content="<h1>Primer Designer API is running</h1><p>static/index.html not bundled.</p>")
 
 
 @app.post("/api/resolve")
