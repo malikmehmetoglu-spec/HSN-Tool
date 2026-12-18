@@ -9,7 +9,6 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
 from explainer import explain_results_builtin, explain_results_with_llm
-from primer_designer import DesignSettings, design_primers_for_target
 from sequence_fetcher import (
     TargetInfo,
     resolve_fasta,
@@ -68,6 +67,8 @@ def api_resolve(req: ResolveRequest):
 @app.post("/api/design")
 def api_design(req: DesignRequest):
     try:
+        from primer_designer import DesignSettings, design_primers_for_target
+
         t_data = req.target
         target = TargetInfo(**t_data)
         s_data = req.settings
