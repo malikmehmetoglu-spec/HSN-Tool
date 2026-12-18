@@ -1,4 +1,3 @@
 fastapi>=0.115.0
 primer3-py>=2.4.0
 requests>=2.32.0
-biopython>=1.84

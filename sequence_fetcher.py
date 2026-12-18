@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import io
 import re
 from dataclasses import dataclass, field
 from typing import Optional
 
 import requests
-from Bio import SeqIO
 
 ENSEMBL_REST = "https://rest.ensembl.org"
 HEADERS = {"Content-Type": "application/json", "Accept": "application/json"}
@@ -259,17 +257,22 @@ def resolve_fasta(fasta_text: str, target_start_1based: int = 1, target_end_1bas
     cleaned = fasta_text.strip()
     if not cleaned:
         raise ValueError("FASTA input is empty.")
-    if not cleaned.startswith(">"):
-        cleaned = ">user_sequence\n" + cleaned
+    lines = cleaned.splitlines()
+    header = "user_sequence"
+    seq_lines = []
+    for line in lines:
+        s = line.strip()
+        if s.startswith(">"):
+            if not seq_lines:
+                header = s[1:].strip().split()[0] or "user_sequence"
+            else:
+                break
+        else:
+            seq_lines.append(s)
 
-    records = list(SeqIO.parse(io.StringIO(cleaned), "fasta"))
-    if not records:
-        raise ValueError("Could not parse FASTA sequence.")
-
-    rec = records[0]
-    seq = str(rec.seq).upper().replace(" ", "").replace("\n", "")
-    if not re.fullmatch(r"[ATCGN]+", seq):
-        raise ValueError("Sequence contains invalid characters. Only A, T, C, G, N are allowed.")
+    seq = "".join(seq_lines).upper().replace(" ", "")
+    if not seq or not re.fullmatch(r"[ATCGN]+", seq):
+        raise ValueError("Sequence contains invalid characters or is empty. Only A, T, C, G, N are allowed.")
 
     t_start = max(0, target_start_1based - 1)
     t_end = target_end_1based if target_end_1based else len(seq)
@@ -277,7 +280,7 @@ def resolve_fasta(fasta_text: str, target_start_1based: int = 1, target_end_1bas
 
     return TargetInfo(
         source_type="fasta",
-        display_name=f"FASTA: {rec.id} ({len(seq)} bp)",
+        display_name=f"FASTA: {header} ({len(seq)} bp)",
         assembly="User-provided FASTA",
         sequence=seq,
         target_rel_start=t_start,
