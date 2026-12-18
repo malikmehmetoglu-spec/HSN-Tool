@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Molecular Diagnostics Primer Designer</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 24px; }
+    .container { max-width: 1100px; margin: 0 auto; }
+    .banner { background: #451a03; border: 1px solid #f59e0b; color: #fef3c7; padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+    h1, h2, h3 { margin-top: 0; color: #f8fafc; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 0.85rem; color: #94a3b8; margin-bottom: 4px; }
+    input, select, textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; }
+    button { background: #2563eb; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; cursor: pointer; font-weight: 600; margin-top: 12px; }
+    button:hover { background: #1d4ed8; }
+    button:disabled { background: #475569; cursor: not-allowed; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.85rem; }
+    th, td { border: 1px solid #334155; padding: 8px; text-align: left; }
+    th { background: #0f172a; color: #93c5fd; }
+    .pass { color: #4ade80; font-weight: 700; }
+    .fail { color: #f87171; font-weight: 700; }
+    pre { white-space: pre-wrap; background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid #334155; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Molecular Diagnostics Primer Designer</h1>
+    <div class="banner">
+      <strong>Computational design. Requires laboratory validation and specialist approval.</strong><br/>
+      Do <strong>NOT</strong> enter patient names, MRNs, or any personal identifiers.
+    </div>
+
+    <div class="card">
+      <h2>1. Select &amp; Confirm Target</h2>
+      <div class="grid">
+        <div>
+          <label>Input Type</label>
+          <select id="input_mode" onchange="toggleInputs()">
+            <option value="gene_exon">Gene + Exon</option>
+            <option value="hgvs">HGVS Variant</option>
+            <option value="genomic">Genomic Position (GRCh38)</option>
+            <option value="fasta">Pasted FASTA</option>
+          </select>
+        </div>
+        <div>
+          <label>Purpose</label>
+          <select id="purpose">
+            <option value="PCR">PCR</option>
+            <option value="Sanger sequencing">Sanger sequencing</option>
+            <option value="Segregation analysis">Segregation analysis</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="box_gene_exon" class="grid" style="margin-top:12px;">
+        <div><label>Gene Symbol</label><input id="gene_symbol" value="TP53" /></div>
+        <div><label>Exon Number</label><input id="exon_number" type="number" value="7" min="1" /></div>
+      </div>
+      <div id="box_hgvs" style="display:none; margin-top:12px;">
+        <label>HGVS Variant</label><input id="hgvs" value="NM_000546.6:c.743G>A" />
+      </div>
+      <div id="box_genomic" style="display:none; margin-top:12px;">
+        <label>GRCh38 Position</label><input id="genomic_position" value="chr17:7674220-7674290" />
+      </div>
+      <div id="box_fasta" style="display:none; margin-top:12px;">
+        <label>Paste FASTA</label><textarea id="fasta_text" rows="4"></textarea>
+      </div>
+
+      <button onclick="resolveTarget()">Resolve Target</button>
+      <div id="target_preview" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Design Settings (Editable)</h2>
+      <div class="grid">
+        <div><label>Min Length</label><input id="min_len" type="number" value="18" /></div>
+        <div><label>Opt Length</label><input id="opt_len" type="number" value="20" /></div>
+        <div><label>Max Length</label><input id="max_len" type="number" value="25" /></div>
+        <div><label>Min Tm (°C)</label><input id="min_tm" type="number" step="0.5" value="58" /></div>
+        <div><label>Max Tm (°C)</label><input id="max_tm" type="number" step="0.5" value="62" /></div>
+        <div><label>Max Tm Diff (°C)</label><input id="max_tm_diff" type="number" step="0.5" value="2" /></div>
+        <div><label>Min GC (%)</label><input id="min_gc" type="number" value="40" /></div>
+        <div><label>Max GC (%)</label><input id="max_gc" type="number" value="60" /></div>
+        <div><label>Min Product (bp)</label><input id="min_product_size" type="number" value="300" /></div>
+        <div><label>Max Product (bp)</label><input id="max_product_size" type="number" value="700" /></div>
+        <div><label>Min Flank (bp)</label><input id="min_flank_bp" type="number" value="50" /></div>
+        <div><label>SNP MAF (%)</label><input id="maf_pct" type="number" step="0.5" value="1.0" /></div>
+        <div><label>Na+/K+ (mM)</label><input id="mv_conc" type="number" value="50" /></div>
+        <div><label>Mg2+ (mM)</label><input id="dv_conc" type="number" step="0.5" value="1.5" /></div>
+        <div><label>dNTPs (mM)</label><input id="dntp_conc" step="0.1" type="number" value="0.6" /></div>
+        <div><label>Primer (nM)</label><input id="dna_conc" type="number" value="50" /></div>
+      </div>
+      <div style="margin-top:12px;">
+        <label><input type="checkbox" id="confirm_target" style="width:auto;" /> I confirm this is the correct target and transcript</label>
+        <label><input type="checkbox" id="run_blast" style="width:auto;" /> Run NCBI Human Genome BLAST (slow, may timeout on serverless)</label>
+      </div>
+      <button onclick="designPrimers()">Design Primers with Primer3</button>
+    </div>
+
+    <div class="card" id="results_card" style="display:none;">
+      <h2>3. Results</h2>
+      <div id="results_content"></div>
+    </div>
+  </div>
+
+  <script>
+    let resolvedTarget = null;
+
+    function toggleInputs() {
+      const m = document.getElementById("input_mode").value;
+      ["gene_exon", "hgvs", "genomic", "fasta"].forEach(k => {
+        document.getElementById("box_" + k).style.display = (k === m) ? (k === "gene_exon" ? "grid" : "block") : "none";
+      });
+    }
+
+    async function resolveTarget() {
+      const preview = document.getElementById("target_preview");
+      preview.innerHTML = "Resolving target from Ensembl...";
+      const payload = {
+        input_mode: document.getElementById("input_mode").value,
+        gene_symbol: document.getElementById("gene_symbol").value,
+        exon_number: parseInt(document.getElementById("exon_number").value || "1"),
+        hgvs: document.getElementById("hgvs").value,
+        genomic_position: document.getElementById("genomic_position").value,
+        fasta_text: document.getElementById("fasta_text").value,
+        maf_threshold: parseFloat(document.getElementById("maf_pct").value) / 100.0
+      };
+      const res = await fetch("/api/resolve", {
+        method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) { preview.innerHTML = `<span class="fail">Error: ${data.detail}</span>`; return; }
+      resolvedTarget = data;
+      preview.innerHTML = `<pre>Target: ${data.display_name}\nAssembly: ${data.assembly} | Region: ${data.chromosome || "N/A"}:${data.target_start_genomic || "N/A"}-${data.target_end_genomic || "N/A"}\nTranscript: ${data.transcript_version || "N/A"} (${data.is_mane_select ? "MANE Select" : "Non-MANE / FASTA"})\nSequence Length: ${data.sequence.length} bp\nSNP Check: ${data.snp_check_status}</pre>`;
+    }
+
+    async function designPrimers() {
+      if (!resolvedTarget) { alert("Please resolve a target first."); return; }
+      if (!document.getElementById("confirm_target").checked) { alert("Please confirm the target first."); return; }
+
+      const card = document.getElementById("results_card");
+      const content = document.getElementById("results_content");
+      card.style.display = "block";
+      content.innerHTML = "Running Primer3...";
+
+      const settings = {
+        purpose: document.getElementById("purpose").value,
+        min_len: document.getElementById("min_len").value,
+        opt_len: document.getElementById("opt_len").value,
+        max_len: document.getElementById("max_len").value,
+        min_tm: document.getElementById("min_tm").value,
+        max_tm: document.getElementById("max_tm").value,
+        max_tm_diff: document.getElementById("max_tm_diff").value,
+        min_gc: document.getElementById("min_gc").value,
+        max_gc: document.getElementById("max_gc").value,
+        min_product_size: document.getElementById("min_product_size").value,
+        max_product_size: document.getElementById("max_product_size").value,
+        min_flank_bp: document.getElementById("min_flank_bp").value,
+        mv_conc: document.getElementById("mv_conc").value,
+        dv_conc: document.getElementById("dv_conc").value,
+        dntp_conc: document.getElementById("dntp_conc").value,
+        dna_conc: document.getElementById("dna_conc").value,
+        maf_threshold: parseFloat(document.getElementById("maf_pct").value) / 100.0
+      };
+
+      const res = await fetch("/api/design", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          target: resolvedTarget,
+          settings: settings,
+          run_blast: document.getElementById("run_blast").checked
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) { content.innerHTML = `<span class="fail">Error: ${data.detail}</span>`; return; }
+
+      let html = `<table><tr><th>#</th><th>Status</th><th>Score</th><th>Size</th><th>Left Primer (5'->3')</th><th>Right Primer (5'->3')</th><th>Tm (L/R)</th><th>GC% (L/R)</th><th>Specificity</th><th>Rejection Reason(s)</th></tr>`;
+      for (const p of data.pairs) {
+        html += `<tr>
+          <td>${p.pair_index}</td>
+          <td class="${p.passed ? 'pass' : 'fail'}">${p.passed ? 'PASSED' : 'REJECTED'}</td>
+          <td>${p.score}</td>
+          <td>${p.product_size}</td>
+          <td><code>${p.left_seq}</code></td>
+          <td><code>${p.right_seq}</code></td>
+          <td>${p.left_tm} / ${p.right_tm}</td>
+          <td>${p.left_gc}% / ${p.right_gc}%</td>
+          <td>${p.specificity_status}</td>
+          <td>${p.rejection_reasons.join("; ") || "None"}</td>
+        </tr>`;
+      }
+      html += `</table><h3>Plain-Language Explanation</h3><pre>${data.explanation}</pre><p><strong>${data.disclaimer}</strong></p>`;
+      content.innerHTML = html;
+    }
+  </script>
+</body>
+</html>
